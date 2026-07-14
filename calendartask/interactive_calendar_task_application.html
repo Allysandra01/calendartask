@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronicle - Calendar & Task Master</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#293681',
+                        secondary: '#4274D9',
+                        accent: '#95CCDD',
+                        soft: '#D0E7E6',
+                        dark: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar styling for a premium feel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Custom pulse animation for empty states */
+        .glow-active {
+            box-shadow: 0 0 15px rgba(66, 116, 217, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-accent selection:text-primary">
+
+    <!-- Header/Navigation Bar -->
+    <header class="bg-[#293681] text-white py-4 px-6 shadow-md border-b border-[#4274D9]/20 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-[#4274D9] rounded-xl shadow-inner flex items-center justify-center">
+                    <i data-lucide="layout-dashboard" class="w-6 h-6 text-[#D0E7E6]"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                        Chronicle <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#95CCDD] text-[#293681] font-bold">Suite</span>
+                    </h1>
+                    <p class="text-[11px] text-[#D0E7E6]/80 font-medium font-sans">Interactive Calendar & Task Checker</p>
+                </div>
+            </div>
+            
+            <!-- Tab Switcher -->
+            <div class="flex items-center bg-[#1e293b]/60 p-1 rounded-xl border border-white/10">
+                <button id="tab-calendar-btn" onclick="switchTab('calendar')" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-[#4274D9] text-white">
+                    <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Calendar View
+                </button>
+                <button id="tab-tasks-btn" onclick="switchTab('tasks')" class="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">
+                    <i data-lucide="list-todo" class="w-3.5 h-3.5"></i> Task Manager
+                    <span id="header-pending-tasks" class="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold hidden">0</span>
+                </button>
+            </div>
+            
+            <!-- Quick filters & active calendar metrics -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button id="quick-add-btn" onclick="triggerQuickAdd()" class="flex items-center gap-2 px-4 py-2 bg-[#4274D9] hover:bg-[#4274D9]/90 text-white font-semibold rounded-lg text-sm transition-all duration-200 shadow-md hover:shadow-lg active:scale-95">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Add New
+                </button>
+                <button onclick="openSettingsModal()" class="p-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-all duration-200" title="Theme Settings">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Application Wrapper -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 lg:p-6">
+        
+        <!-- CALENDAR VIEW SECTION -->
+        <div id="calendar-tab-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Calendar Navigation and Month Display Grid (lg:span-8) -->
+            <section class="lg:col-span-8 flex flex-col gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                
+                <!-- Calendar Navigation Header -->
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 pb-3 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <h2 id="calendar-month-year" class="text-2xl font-bold text-[#293681]">
+                            October 2026
+                        </h2>
+                        <span id="event-count-badge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-[#D0E7E6] text-[#293681]">
+                            0 Events
+                        </span>
+                    </div>
+                    
+                    <!-- Navigation controls and today action -->
+                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                        <button onclick="navigateMonth(-1)" class="p-2 hover:bg-white rounded-lg text-slate-600 transition-all duration-200 active:scale-90" title="Previous Month">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="goToToday()" class="px-3.5 py-1.5 hover:bg-white rounded-lg text-xs font-bold text-[#293681] transition-all duration-200 active:scale-90" title="Jump to Today">
+                            Today
+                        </button>
+                        <button onclick="navigateMonth(1)" class="p-2 hover:bg-white rounded-lg text-slate-600 transition-all duration-200 active:scale-90" title="Next Month">
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weekday headers -->
+                <div class="grid grid-cols-7 gap-1 text-center font-bold text-xs uppercase tracking-wider text-slate-400 py-1">
+                    <div>Sun</div>
+                    <div>Mon</div>
+                    <div>Tue</div>
+                    <div>Wed</div>
+                    <div>Thu</div>
+                    <div>Fri</div>
+                    <div>Sat</div>
+                </div>
+
+                <!-- Calendar Days Grid -->
+                <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 flex-grow min-h-[480px] select-none">
+                    <!-- Days will be dynamically rendered here via Javascript -->
+                </div>
+
+                <!-- Calendar Legend / Guide -->
+                <div class="flex flex-wrap items-center justify-between gap-4 mt-2 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-[#4274D9]"></i>
+                        <span>Click a date to display schedules. Fits dynamically without inner scrolling.</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-1.5">
+                            <span id="legend-local-dot" class="w-2.5 h-2.5 rounded-full bg-[#4274D9]"></span>
+                            <span>Local</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="legend-uni-dot" class="w-2.5 h-2.5 rounded-full bg-[#293681]"></span>
+                            <span>University</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="legend-ext-dot" class="w-2.5 h-2.5 rounded-full bg-[#95CCDD]"></span>
+                            <span>External</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Dynamic Schedule Panel & Context View (lg:span-4) - adjusted to expand naturally without nested scroll bars -->
+            <section class="lg:col-span-4 flex flex-col gap-5">
+                
+                <!-- Context Date Display Card -->
+                <div class="bg-gradient-to-br from-[#293681] to-[#4274D9] text-white p-6 rounded-2xl shadow-md relative overflow-hidden flex flex-col justify-between min-h-[160px]">
+                    <div class="absolute -right-8 -top-8 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                    <div class="absolute -left-8 -bottom-8 w-20 h-20 bg-[#95CCDD]/20 rounded-full blur-lg"></div>
+                    
+                    <div class="z-10">
+                        <p class="text-xs font-bold uppercase tracking-widest text-[#D0E7E6]">Selected Date</p>
+                        <h3 id="details-selected-date" class="text-2xl font-extrabold mt-1 tracking-tight">
+                            -
+                        </h3>
+                    </div>
+                    <div class="z-10 mt-4 flex items-center justify-between border-t border-white/20 pt-3">
+                        <span id="details-day-count-badge" class="text-xs bg-[#D0E7E6] text-[#293681] px-2.5 py-0.5 rounded-full font-bold">
+                            0 Schedules
+                        </span>
+                        <button onclick="openAddEventModalForSelected()" class="text-xs font-bold text-white hover:text-[#D0E7E6] flex items-center gap-1 transition-colors">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add to this Day
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Day Details List / Expands completely without inner scroll height boundaries -->
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex-grow flex flex-col">
+                    <h4 class="text-sm font-bold uppercase text-slate-400 tracking-wider mb-3 flex items-center gap-2">
+                        <i data-lucide="calendar-range" class="w-4 h-4 text-[#293681]"></i> Schedule Details (Full View)
+                    </h4>
+                    
+                    <!-- Dynamic Non-scrolling schedule listing container -->
+                    <div id="selected-day-schedules-container" class="flex-grow flex flex-col gap-3 pr-1">
+                        <!-- Dynamic schedule card injected here - height adapts automatically -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TASK MANAGER & CHECKER VIEW SECTION -->
+        <div id="tasks-tab-section" class="hidden flex flex-col gap-6">
+            
+            <!-- Task Overview Stats Dashboard -->
+            <section class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-blue-50 text-blue-600 rounded-lg">
+                        <i data-lucide="layers" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Total Tasks</p>
+                        <h4 id="stat-total-tasks" class="text-xl font-bold text-slate-800">0</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-yellow-50 text-yellow-600 rounded-lg">
+                        <i data-lucide="activity" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">In Progress</p>
+                        <h4 id="stat-inprogress-tasks" class="text-xl font-bold text-slate-800">0</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-red-50 text-red-500 rounded-lg">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Pending</p>
+                        <h4 id="stat-pending-tasks" class="text-xl font-bold text-slate-800">0</h4>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
+                        <i data-lucide="check-square" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wide">Completed</p>
+                        <h4 id="stat-completed-tasks" class="text-xl font-bold text-slate-800">0</h4>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task Master Controller Board -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-lg font-bold text-[#293681]">Task Manager & Checker Board</h3>
+                        <p class="text-xs text-slate-500">Create tasks with step-by-step checkers and monitor percentage updates.</p>
+                    </div>
+                    
+                    <!-- Filters and Controls -->
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                            <button onclick="filterTasks('all')" id="task-filter-all" class="px-3 py-1 text-xs font-bold rounded-md bg-white text-[#293681] shadow-sm">All</button>
+                            <button onclick="filterTasks('pending')" id="task-filter-pending" class="px-3 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-800">Pending</button>
+                            <button onclick="filterTasks('inprogress')" id="task-filter-inprogress" class="px-3 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-800">In Progress</button>
+                            <button onclick="filterTasks('completed')" id="task-filter-completed" class="px-3 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-800">Completed</button>
+                        </div>
+                        <button onclick="openAddTaskModal()" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#4274D9] text-white rounded-lg text-xs font-bold hover:bg-[#4274D9]/90 transition-all">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Task
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Task Cards Grid -->
+                <div id="tasks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+                    <!-- Dynamic Task Card Injections -->
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Event Dialog Modal (Add/Edit Events) -->
+    <div id="event-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden transition-all duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300 border border-slate-100 flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="bg-[#293681] text-white px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-5 h-5 text-[#95CCDD]"></i>
+                    <h3 id="modal-title" class="font-bold text-lg">Create New Schedule</h3>
+                </div>
+                <button onclick="closeEventModal()" class="p-1 hover:bg-white/10 rounded-lg text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <form id="event-form" onsubmit="handleEventFormSubmit(event)" class="p-6 space-y-4 text-slate-700 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="event-id-field">
+                
+                <!-- Event Title -->
+                <div>
+                    <label for="event-title-field" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Schedule Title *</label>
+                    <input type="text" id="event-title-field" required placeholder="e.g. Midterm Examination Period" 
+                        class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                </div>
+
+                <!-- Event Category Selection -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Category & Theme *</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="relative flex flex-col items-center justify-center p-2.5 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-center group">
+                            <input type="radio" name="category" value="local" required checked class="absolute top-2 right-2 accent-[#4274D9]">
+                            <span id="radio-dot-local" class="w-4 h-4 rounded-full bg-[#4274D9] mb-1 ring-2 ring-offset-2 ring-transparent group-hover:ring-[#4274D9]/40"></span>
+                            <span class="text-xs font-semibold text-slate-600">Local</span>
+                        </label>
+                        <label class="relative flex flex-col items-center justify-center p-2.5 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-center group">
+                            <input type="radio" name="category" value="university" required class="absolute top-2 right-2 accent-[#293681]">
+                            <span id="radio-dot-university" class="w-4 h-4 rounded-full bg-[#293681] mb-1 ring-2 ring-offset-2 ring-transparent group-hover:ring-[#293681]/40"></span>
+                            <span class="text-xs font-semibold text-slate-600">University</span>
+                        </label>
+                        <label class="relative flex flex-col items-center justify-center p-2.5 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-slate-50 transition-all text-center group">
+                            <input type="radio" name="category" value="external" required class="absolute top-2 right-2 accent-[#95CCDD]">
+                            <span id="radio-dot-external" class="w-4 h-4 rounded-full bg-[#95CCDD] mb-1 ring-2 ring-offset-2 ring-transparent group-hover:ring-[#95CCDD]/40"></span>
+                            <span class="text-xs font-semibold text-slate-600">External</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Target Demographic / Involved Stakeholders -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Persons Involved *</label>
+                    <div class="space-y-2 border border-slate-100 p-3 rounded-xl bg-slate-50">
+                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-medium text-slate-700">
+                            <input type="checkbox" name="persons_involved" value="Students" class="w-4 h-4 rounded border-slate-300 text-[#4274D9] focus:ring-[#4274D9]">
+                            <span>Students</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-medium text-slate-700">
+                            <input type="checkbox" name="persons_involved" value="Faculty and Staff" class="w-4 h-4 rounded border-slate-300 text-[#4274D9] focus:ring-[#4274D9]">
+                            <span>Faculty & Staff</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-medium text-slate-700">
+                            <input type="checkbox" name="persons_involved" value="Student Council Officers" class="w-4 h-4 rounded border-slate-300 text-[#4274D9] focus:ring-[#4274D9]">
+                            <span>Student Council Officers</span>
+                        </label>
+                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-medium text-slate-700">
+                            <input type="checkbox" id="checkbox-involved-others" onchange="toggleInvolvedOthersField()" value="Others" class="w-4 h-4 rounded border-slate-300 text-[#4274D9] focus:ring-[#4274D9]">
+                            <span>Others</span>
+                        </label>
+                        
+                        <!-- Collapsible textbox for Custom Stakeholders -->
+                        <div id="others-text-field-container" class="hidden transition-all duration-200 mt-2">
+                            <input type="text" id="event-involved-others-text" placeholder="Specify others..." 
+                                class="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-[#4274D9] outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Date Selection -->
+                <div>
+                    <label for="event-date-field" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Date *</label>
+                    <input type="date" id="event-date-field" required 
+                        class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                </div>
+
+                <!-- Time Grid -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="event-start-time" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Start Time</label>
+                        <input type="time" id="event-start-time" 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label for="event-end-time" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">End Time</label>
+                        <input type="time" id="event-end-time" 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label for="event-desc-field" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Detailed Notes / Location</label>
+                    <textarea id="event-desc-field" rows="3" placeholder="Provide extra schedule context or directions..." 
+                        class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm resize-none"></textarea>
+                </div>
+
+                <!-- Form Controls -->
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" onclick="closeEventModal()" class="flex-grow py-2 px-4 border border-slate-200 hover:bg-slate-50 font-bold rounded-xl text-sm transition-colors text-slate-600">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-grow py-2 px-4 bg-[#4274D9] hover:bg-[#4274D9]/90 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+                        Save Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Task Dialog Modal (Add/Edit Tasks) -->
+    <div id="task-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden transition-all duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden transform scale-95 transition-transform duration-300 border border-slate-100 flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="bg-[#293681] text-white px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="check-square" class="w-5 h-5 text-[#95CCDD]"></i>
+                    <h3 id="task-modal-title" class="font-bold text-lg">Add Task & Checker</h3>
+                </div>
+                <button onclick="closeTaskModal()" class="p-1 hover:bg-white/10 rounded-lg text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <form id="task-form" onsubmit="handleTaskFormSubmit(event)" class="p-6 space-y-4 text-slate-700 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="task-id-field">
+                
+                <!-- Task Title -->
+                <div>
+                    <label for="task-title-field" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Task Title *</label>
+                    <input type="text" id="task-title-field" required placeholder="e.g. Design Convocation Program Book" 
+                        class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                </div>
+
+                <!-- Grid: Date Due & Person in Charge -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="task-due-date" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Due Date *</label>
+                        <input type="date" id="task-due-date" required 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                    </div>
+                    <div>
+                        <label for="task-responsible" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Person in Charge *</label>
+                        <input type="text" id="task-responsible" required placeholder="e.g. Alex (SC Officer)" 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] focus:border-transparent outline-none transition-all text-sm">
+                    </div>
+                </div>
+
+                <!-- Task Status -->
+                <div>
+                    <label for="task-status-field" class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1">Task Status *</label>
+                    <select id="task-status-field" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#4274D9] outline-none text-sm bg-white">
+                        <option value="Pending">Pending</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Completed">Completed</option>
+                    </select>
+                </div>
+
+                <!-- Dynamic Checklist Builder Section -->
+                <div class="border-t border-slate-100 pt-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide">Interactive Checklist Checker</label>
+                        <button type="button" onclick="addChecklistRow()" class="text-xs text-[#4274D9] font-bold hover:underline flex items-center gap-1">
+                            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Subtask
+                        </button>
+                    </div>
+                    
+                    <!-- Checklist Rows Container -->
+                    <div id="checklist-builder-container" class="space-y-2 max-h-[160px] overflow-y-auto pr-1">
+                        <!-- Checklist inputs are injected dynamically -->
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">Checklist progress dynamically updates the task's general completeness percentage.</p>
+                </div>
+
+                <!-- Form Controls -->
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" onclick="closeTaskModal()" class="flex-grow py-2 px-4 border border-slate-200 hover:bg-slate-50 font-bold rounded-xl text-sm transition-colors text-slate-600">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-grow py-2 px-4 bg-[#4274D9] hover:bg-[#4274D9]/90 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+                        Save Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Dialog Modal (Dynamic Palette Customizer) -->
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden transition-all duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300 border border-slate-100 flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="bg-[#293681] text-white px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="palette" class="w-5 h-5 text-[#95CCDD]"></i>
+                    <h3 class="font-bold text-lg">Category Color Themes</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-1 hover:bg-white/10 rounded-lg text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Settings Content -->
+            <div class="p-6 space-y-5 text-slate-700">
+                <p class="text-xs text-slate-400">Map custom color variations from the application palette (#293681, #4274D9, #95CCDD, #D0E7E6) to differentiate your categorized activities.</p>
+                
+                <!-- Category Theme List -->
+                <div class="space-y-4">
+                    <!-- Local Event Theme Color Map -->
+                    <div class="p-3 border border-slate-100 rounded-xl space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-slate-600">Local Events</span>
+                            <span id="label-color-local" class="text-xs uppercase font-semibold text-slate-400">#4274D9</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="setCategoryThemeColor('local', '#293681')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#293681]"></button>
+                            <button onclick="setCategoryThemeColor('local', '#4274D9')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#4274D9]"></button>
+                            <button onclick="setCategoryThemeColor('local', '#95CCDD')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#95CCDD]"></button>
+                            <button onclick="setCategoryThemeColor('local', '#D0E7E6')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#D0E7E6]"></button>
+                            <button onclick="setCategoryThemeColor('local', '#10b981')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#10b981]"></button>
+                            <button onclick="setCategoryThemeColor('local', '#f59e0b')" class="theme-btn-local w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#f59e0b]"></button>
+                        </div>
+                    </div>
+
+                    <!-- University Event Theme Color Map -->
+                    <div class="p-3 border border-slate-100 rounded-xl space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-slate-600">University Events</span>
+                            <span id="label-color-university" class="text-xs uppercase font-semibold text-slate-400">#293681</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="setCategoryThemeColor('university', '#293681')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#293681]"></button>
+                            <button onclick="setCategoryThemeColor('university', '#4274D9')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#4274D9]"></button>
+                            <button onclick="setCategoryThemeColor('university', '#95CCDD')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#95CCDD]"></button>
+                            <button onclick="setCategoryThemeColor('university', '#D0E7E6')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#D0E7E6]"></button>
+                            <button onclick="setCategoryThemeColor('university', '#8b5cf6')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#8b5cf6]"></button>
+                            <button onclick="setCategoryThemeColor('university', '#ec4899')" class="theme-btn-university w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#ec4899]"></button>
+                        </div>
+                    </div>
+
+                    <!-- External Event Theme Color Map -->
+                    <div class="p-3 border border-slate-100 rounded-xl space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-bold text-slate-600">External Events</span>
+                            <span id="label-color-external" class="text-xs uppercase font-semibold text-slate-400">#95CCDD</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="setCategoryThemeColor('external', '#293681')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#293681]"></button>
+                            <button onclick="setCategoryThemeColor('external', '#4274D9')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#4274D9]"></button>
+                            <button onclick="setCategoryThemeColor('external', '#95CCDD')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#95CCDD]"></button>
+                            <button onclick="setCategoryThemeColor('external', '#D0E7E6')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#D0E7E6]"></button>
+                            <button onclick="setCategoryThemeColor('external', '#ef4444')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#ef4444]"></button>
+                            <button onclick="setCategoryThemeColor('external', '#06b6d4')" class="theme-btn-external w-8 h-8 rounded-full border-2 border-transparent hover:scale-110 active:scale-95 transition-all bg-[#06b6d4]"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Controls -->
+                <div class="flex gap-2 pt-2">
+                    <button onclick="resetThemePalette()" class="w-1/3 py-2 px-3 border border-slate-200 hover:bg-slate-50 font-semibold rounded-xl text-xs transition-colors text-slate-500">
+                        Reset Default
+                    </button>
+                    <button onclick="closeSettingsModal()" class="w-2/3 py-2 px-4 bg-[#293681] hover:bg-[#293681]/90 text-white font-bold rounded-xl text-xs transition-all shadow-md">
+                        Apply Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Overlay -->
+    <div id="toast-wrapper" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // Global variables and configuration state
+        let currentActiveTab = "calendar"; // Tracks active sub-suite view
+        let currentDate = new Date();     // Tracks currently visible calendar month
+        let selectedDateStr = "";          // Tracks selected interactive date (YYYY-MM-DD)
+        
+        let scheduleEvents = [];           // Master event collection
+        let tasks = [];                    // Master tasks collection
+        let currentTaskFilter = "all";     // Tracks tasks filter selection
+        
+        // Category color theme mappings (initially using custom client palette)
+        let categoryThemes = {
+            local: '#4274D9',
+            university: '#293681',
+            external: '#95CCDD'
+        };
+
+        // Static months reference dictionary
+        const months = [
+            "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December"
+        ];
+
+        // Seeding database with mockup context if empty
+        const mockEventsSeed = [
+            {
+                id: "seed-1",
+                title: "University Welcome Convocation",
+                category: "university",
+                date: getOffsetDateString(0), // Today
+                startTime: "09:00",
+                endTime: "11:30",
+                personsInvolved: ["Students", "Faculty and Staff", "Student Council Officers"],
+                desc: "Official welcome address by the board of trustees in the main auditorium. Freshman presence mandatory."
+            },
+            {
+                id: "seed-2",
+                title: "Campus Clean-up Drive",
+                category: "local",
+                date: getOffsetDateString(0), // Today
+                startTime: "14:00",
+                endTime: "17:00",
+                personsInvolved: ["Students", "Student Council Officers"],
+                desc: "Local campus clean-up initiative starting at the north gardens. Refreshments provided."
+            },
+            {
+                id: "seed-3",
+                title: "AI Hackathon Kickoff Day 1",
+                category: "external",
+                date: getOffsetDateString(1), // Tomorrow
+                startTime: "10:00",
+                endTime: "18:00",
+                personsInvolved: ["Students", "Others"],
+                othersText: "Local Developer Communities",
+                desc: "Regional tech competition for building responsive utilities. Meet your mentors in Room 104."
+            }
+        ];
+
+        const mockTasksSeed = [
+            {
+                id: "task-seed-1",
+                title: "Draft Event Program",
+                dueDate: getOffsetDateString(1),
+                status: "In Progress",
+                personInCharge: "Sarah (SC Secretary)",
+                checklist: [
+                    { id: "sub-1-1", text: "Draft welcome speech notes", completed: true },
+                    { id: "sub-1-2", text: "Contact Guest Speakers", completed: false },
+                    { id: "sub-1-3", text: "Submit final PDF to dean for sign-off", completed: false }
+                ]
+            },
+            {
+                id: "task-seed-2",
+                title: "Verify Audio Setup & Microphones",
+                dueDate: getOffsetDateString(0),
+                status: "Pending",
+                personInCharge: "Devin (AV Coordinator)",
+                checklist: [
+                    { id: "sub-2-1", text: "Check batteries", completed: false },
+                    { id: "sub-2-2", text: "Conduct acoustic sound check", completed: false }
+                ]
+            },
+            {
+                id: "task-seed-3",
+                title: "Publish Agenda to Student Board",
+                dueDate: getOffsetDateString(-1),
+                status: "Completed",
+                personInCharge: "Council President",
+                checklist: [
+                    { id: "sub-3-1", text: "Design graphic poster", completed: true },
+                    { id: "sub-3-2", text: "Upload to social media group", completed: true }
+                ]
+            }
+        ];
+
+        // Utility: generate relative date format strings
+        function getOffsetDateString(daysOffset) {
+            const dateObj = new Date();
+            dateObj.setDate(dateObj.getDate() + daysOffset);
+            return formatDateString(dateObj);
+        }
+
+        function formatDateString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Switch application tab views
+        function switchTab(target) {
+            currentActiveTab = target;
+            const calendarTab = document.getElementById("calendar-tab-section");
+            const tasksTab = document.getElementById("tasks-tab-section");
+            const calBtn = document.getElementById("tab-calendar-btn");
+            const taskBtn = document.getElementById("tab-tasks-btn");
+            const quickAddBtn = document.getElementById("quick-add-btn");
+
+            if (target === "calendar") {
+                calendarTab.classList.remove("hidden");
+                tasksTab.classList.add("hidden");
+                
+                calBtn.className = "flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-[#4274D9] text-white";
+                taskBtn.className = "flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white";
+                
+                quickAddBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Add Schedule`;
+            } else {
+                calendarTab.classList.add("hidden");
+                tasksTab.classList.remove("hidden");
+                
+                calBtn.className = "flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white";
+                taskBtn.className = "flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all bg-[#4274D9] text-white";
+                
+                quickAddBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Add Task`;
+                renderTasks();
+            }
+            
+            lucide.createIcons();
+        }
+
+        function triggerQuickAdd() {
+            if (currentActiveTab === "calendar") {
+                openAddEventModal();
+            } else {
+                openAddTaskModal();
+            }
+        }
+
+        // Initialize application dataset from local storage or mock files
+        function initializeApplicationData() {
+            try {
+                const storedEvents = localStorage.getItem("chronicle_schedules_v2");
+                if (storedEvents) {
+                    scheduleEvents = JSON.parse(storedEvents);
+                } else {
+                    scheduleEvents = [...mockEventsSeed];
+                    localStorage.setItem("chronicle_schedules_v2", JSON.stringify(scheduleEvents));
+                }
+
+                const storedTasks = localStorage.getItem("chronicle_tasks");
+                if (storedTasks) {
+                    tasks = JSON.parse(storedTasks);
+                } else {
+                    tasks = [...mockTasksSeed];
+                    localStorage.setItem("chronicle_tasks", JSON.stringify(tasks));
+                }
+
+                const storedThemes = localStorage.getItem("chronicle_themes");
+                if (storedThemes) {
+                    categoryThemes = JSON.parse(storedThemes);
+                }
+            } catch (err) {
+                console.warn("Storage limits or sandboxing limits detected. Running in memory.", err);
+            }
+            
+            selectedDateStr = formatDateString(new Date());
+            updateLegendColors();
+            syncTaskCounters();
+        }
+
+        function saveSchedulesToStorage() {
+            try {
+                localStorage.setItem("chronicle_schedules_v2", JSON.stringify(scheduleEvents));
+            } catch (err) {
+                console.warn("Unable to save schedules", err);
+            }
+        }
+
+        function saveTasksToStorage() {
+            try {
+                localStorage.setItem("chronicle_tasks", JSON.stringify(tasks));
+            } catch (err) {
+                console.warn("Unable to save tasks", err);
+            }
+        }
+
+        function updateLegendColors() {
+            document.getElementById('legend-local-dot').style.backgroundColor = categoryThemes.local;
+            document.getElementById('legend-uni-dot').style.backgroundColor = categoryThemes.university;
+            document.getElementById('legend-ext-dot').style.backgroundColor = categoryThemes.external;
+
+            // Radio theme indicator circles
+            document.getElementById('radio-dot-local').style.backgroundColor = categoryThemes.local;
+            document.getElementById('radio-dot-university').style.backgroundColor = categoryThemes.university;
+            document.getElementById('radio-dot-external').style.backgroundColor = categoryThemes.external;
+        }
+
+        function getFriendlyHeaderDateString(dateStr) {
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        // Render Calendar Logic with density adjustments for event boxes
+        function renderCalendarGrid() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+
+            document.getElementById("calendar-month-year").textContent = `${months[month]} ${year}`;
+
+            const firstDayIndex = new Date(year, month, 1).getDay(); 
+            const daysInMonth = new Date(year, month + 1, 0).getDate(); 
+            const daysInPrevMonth = new Date(year, month, 0).getDate(); 
+
+            const calendarGrid = document.getElementById("calendar-days-grid");
+            calendarGrid.innerHTML = ""; 
+
+            const totalActiveMonthEvents = scheduleEvents.filter(evt => {
+                const parts = evt.date.split('-');
+                return parts.length === 3 && parseInt(parts[0]) === year && parseInt(parts[1]) === (month + 1);
+            }).length;
+
+            document.getElementById("event-count-badge").textContent = `${totalActiveMonthEvents} Active Schedule${totalActiveMonthEvents !== 1 ? 's' : ''}`;
+
+            // Pre-Month tailing cells
+            for (let i = firstDayIndex - 1; i >= 0; i--) {
+                const dayNum = daysInPrevMonth - i;
+                const prevMonthDate = new Date(year, month - 1, dayNum);
+                const prevMonthDateStr = formatDateString(prevMonthDate);
+                const dayCell = createDayCellMarkup(dayNum, prevMonthDateStr, false);
+                calendarGrid.appendChild(dayCell);
+            }
+
+            // Current Month real cells
+            for (let dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+                const activeMonthDate = new Date(year, month, dayNum);
+                const activeMonthDateStr = formatDateString(activeMonthDate);
+                const dayCell = createDayCellMarkup(dayNum, activeMonthDateStr, true);
+                calendarGrid.appendChild(dayCell);
+            }
+
+            // Post-Month heading cells
+            const totalRenderedDays = firstDayIndex + daysInMonth;
+            const remainingGridSlots = 42 - totalRenderedDays;
+            for (let dayNum = 1; dayNum <= remainingGridSlots; dayNum++) {
+                const nextMonthDate = new Date(year, month + 1, dayNum);
+                const nextMonthDateStr = formatDateString(nextMonthDate);
+                const dayCell = createDayCellMarkup(dayNum, nextMonthDateStr, false);
+                calendarGrid.appendChild(dayCell);
+            }
+
+            updateDetailSidebar();
+            lucide.createIcons();
+        }
+
+        function createDayCellMarkup(dayNumber, dateString, isActiveMonth) {
+            const cell = document.createElement("div");
+            cell.className = `min-h-[75px] md:min-h-[85px] p-1.5 flex flex-col justify-between border rounded-xl transition-all duration-150 cursor-pointer relative overflow-hidden select-none group`;
+            
+            const isToday = formatDateString(new Date()) === dateString;
+            const isSelected = selectedDateStr === dateString;
+            const dayEvents = scheduleEvents.filter(evt => evt.date === dateString);
+
+            if (isSelected) {
+                cell.className += ` border-[#4274D9] bg-slate-50/70 ring-2 ring-[#4274D9]/20 glow-active`;
+            } else if (isToday) {
+                cell.className += ` border-[#293681] bg-[#D0E7E6]/40`;
+            } else if (isActiveMonth) {
+                cell.className += ` border-slate-200 hover:border-slate-300 hover:bg-slate-50/50 bg-white`;
+            } else {
+                cell.className += ` border-slate-100 bg-slate-50/30 text-slate-400 opacity-60 hover:bg-slate-50`;
+            }
+
+            const header = document.createElement("div");
+            header.className = "flex justify-between items-center";
+
+            const numSpan = document.createElement("span");
+            numSpan.className = `text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full transition-all`;
+            numSpan.textContent = dayNumber;
+
+            if (isToday) {
+                numSpan.className += ` bg-[#293681] text-white`;
+            } else if (isSelected) {
+                numSpan.className += ` text-[#4274D9]`;
+            } else if (isActiveMonth) {
+                numSpan.className += ` text-slate-700`;
+            } else {
+                numSpan.className += ` text-slate-400`;
+            }
+
+            header.appendChild(numSpan);
+            cell.appendChild(header);
+
+            // Event Pills (Pills layout auto-adjusts size & layout depending on event counts)
+            const eventsContainer = document.createElement("div");
+            eventsContainer.className = "mt-1 flex flex-col gap-0.5 w-full flex-grow justify-end";
+
+            if (dayEvents.length > 0) {
+                // Adjust typography scaling when multiple events are present
+                let densityClass = "text-[10px] py-0.5 px-1 leading-none rounded";
+                if (dayEvents.length >= 3) {
+                    densityClass = "text-[8px] py-0 px-0.5 leading-tight rounded-[3px] font-medium";
+                }
+
+                dayEvents.slice(0, 3).forEach(evt => {
+                    const badge = document.createElement("div");
+                    const color = categoryThemes[evt.category] || '#64748b';
+                    
+                    badge.className = `${densityClass} truncate w-full block border-l-2 bg-slate-100 text-slate-700`;
+                    badge.style.borderLeftColor = color;
+                    badge.style.backgroundColor = color + '15'; 
+                    badge.textContent = evt.title;
+                    eventsContainer.appendChild(badge);
+                });
+
+                if (dayEvents.length > 3) {
+                    const overflowLabel = document.createElement("div");
+                    overflowLabel.className = "text-[8px] font-extrabold text-slate-400 text-right pr-1 tracking-tight";
+                    overflowLabel.textContent = `+${dayEvents.length - 3} more`;
+                    eventsContainer.appendChild(overflowLabel);
+                }
+            } else {
+                const spacer = document.createElement("div");
+                spacer.className = "h-1";
+                eventsContainer.appendChild(spacer);
+            }
+
+            cell.appendChild(eventsContainer);
+            cell.onclick = () => selectDate(dateString);
+
+            return cell;
+        }
+
+        function selectDate(dateString) {
+            selectedDateStr = dateString;
+            
+            const parts = dateString.split('-');
+            if (parts.length === 3) {
+                const year = parseInt(parts[0]);
+                const monthIndex = parseInt(parts[1]) - 1;
+                
+                if (year !== currentDate.getFullYear() || monthIndex !== currentDate.getMonth()) {
+                    currentDate = new Date(year, monthIndex, 1);
+                }
+            }
+            
+            renderCalendarGrid();
+        }
+
+        // Selected Date Details sidebar - UPDATED to expand without internal scroll constraint
+        function updateDetailSidebar() {
+            const dateField = document.getElementById("details-selected-date");
+            const countBadge = document.getElementById("details-day-count-badge");
+            const container = document.getElementById("selected-day-schedules-container");
+
+            dateField.textContent = getFriendlyHeaderDateString(selectedDateStr);
+
+            const dayEvents = scheduleEvents.filter(evt => evt.date === selectedDateStr);
+            countBadge.textContent = `${dayEvents.length} Schedule${dayEvents.length !== 1 ? 's' : ''}`;
+
+            container.innerHTML = "";
+
+            if (dayEvents.length === 0) {
+                container.innerHTML = `
+                    <div class="flex-grow flex flex-col items-center justify-center text-center p-8 text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50/50 mt-2">
+                        <div class="p-3 bg-white rounded-full shadow-sm mb-3 text-slate-300">
+                            <i data-lucide="plus" class="w-6 h-6 text-[#4274D9]"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-600">No Schedules Created</p>
+                        <p class="text-xs text-slate-400 max-w-[200px] mt-1 mx-auto">No events scheduled on this date. Click below to organize.</p>
+                        <button onclick="openAddEventModalForSelected()" class="mt-3.5 px-3 py-1.5 bg-[#4274D9] hover:bg-[#4274D9]/90 text-white rounded-lg text-xs font-semibold shadow-sm transition-all duration-150">
+                            Create Schedule
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            // Create cards in a natural vertical list (Fully viewable, container handles parent expansion)
+            dayEvents.forEach(evt => {
+                const eventCard = document.createElement("div");
+                const themeColor = categoryThemes[evt.category] || '#64748b';
+                
+                eventCard.className = `p-4 border border-slate-100 rounded-xl hover:shadow-md transition-all duration-200 flex flex-col justify-between relative bg-slate-50/30`;
+                eventCard.style.borderLeft = `4px solid ${themeColor}`;
+
+                const topBar = document.createElement("div");
+                topBar.className = "flex justify-between items-start gap-4";
+
+                const titleGroup = document.createElement("div");
+                titleGroup.className = "flex flex-col";
+                
+                const catLabel = document.createElement("span");
+                catLabel.className = "text-[9px] uppercase font-bold tracking-wider";
+                catLabel.style.color = themeColor;
+                catLabel.textContent = `${evt.category} Event`;
+
+                const mainTitle = document.createElement("h5");
+                mainTitle.className = "text-sm font-bold text-slate-800 mt-0.5 leading-snug";
+                mainTitle.textContent = evt.title;
+
+                titleGroup.appendChild(catLabel);
+                titleGroup.appendChild(mainTitle);
+
+                const actionGroup = document.createElement("div");
+                actionGroup.className = "flex items-center gap-1";
+
+                const editBtn = document.createElement("button");
+                editBtn.className = "p-1.5 hover:bg-slate-200/50 text-slate-500 hover:text-slate-700 rounded-lg transition-colors";
+                editBtn.innerHTML = `<i data-lucide="pencil" class="w-3.5 h-3.5"></i>`;
+                editBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openEditEventModal(evt.id);
+                };
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-lg transition-colors";
+                deleteBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>`;
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    triggerDeleteEvent(evt.id);
+                };
+
+                actionGroup.appendChild(editBtn);
+                actionGroup.appendChild(deleteBtn);
+
+                topBar.appendChild(titleGroup);
+                topBar.appendChild(actionGroup);
+                eventCard.appendChild(topBar);
+
+                // Persons Involved Display section
+                if (evt.personsInvolved && evt.personsInvolved.length > 0) {
+                    const personsContainer = document.createElement("div");
+                    personsContainer.className = "mt-2.5 flex flex-wrap gap-1 items-center";
+                    
+                    const labelSpan = document.createElement("span");
+                    labelSpan.className = "text-[9px] font-bold text-slate-400 uppercase tracking-tight mr-1";
+                    labelSpan.textContent = "For:";
+                    personsContainer.appendChild(labelSpan);
+
+                    evt.personsInvolved.forEach(person => {
+                        const tag = document.createElement("span");
+                        tag.className = "text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold border border-slate-200/50";
+                        
+                        if (person === "Others" && evt.othersText) {
+                            tag.textContent = evt.othersText;
+                        } else {
+                            tag.textContent = person;
+                        }
+                        personsContainer.appendChild(tag);
+                    });
+
+                    eventCard.appendChild(personsContainer);
+                }
+
+                // Metadata block
+                const metaRow = document.createElement("div");
+                metaRow.className = "mt-3 flex items-center gap-2 text-xs text-slate-500 font-semibold";
+                
+                let timeText = "All Day";
+                if (evt.startTime) {
+                    timeText = evt.startTime;
+                    if (evt.endTime) {
+                        timeText += ` - ${evt.endTime}`;
+                    }
+                }
+
+                metaRow.innerHTML = `
+                    <div class="flex items-center gap-1">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>${timeText}</span>
+                    </div>
+                `;
+                eventCard.appendChild(metaRow);
+
+                if (evt.desc) {
+                    const descPara = document.createElement("p");
+                    descPara.className = "text-xs text-slate-500 mt-2 bg-white/50 p-2 rounded-lg border border-slate-100 whitespace-pre-wrap leading-relaxed";
+                    descPara.textContent = evt.desc;
+                    eventCard.appendChild(descPara);
+                }
+
+                container.appendChild(eventCard);
+            });
+
+            lucide.createIcons();
+        }
+
+        // Open Schedule modals
+        function openAddEventModal() {
+            document.getElementById("modal-title").textContent = "Create New Schedule";
+            document.getElementById("event-id-field").value = "";
+            document.getElementById("event-form").reset();
+            document.getElementById("event-date-field").value = selectedDateStr;
+            toggleInvolvedOthersField(); // Hide others input initially
+
+            toggleModalState("event-modal", true);
+        }
+
+        function openAddEventModalForSelected() {
+            openAddEventModal();
+        }
+
+        function openEditEventModal(eventId) {
+            const targetEvent = scheduleEvents.find(evt => evt.id === eventId);
+            if (!targetEvent) return;
+
+            document.getElementById("modal-title").textContent = "Modify Scheduled Event";
+            document.getElementById("event-id-field").value = targetEvent.id;
+            document.getElementById("event-title-field").value = targetEvent.title;
+            document.getElementById("event-date-field").value = targetEvent.date;
+            document.getElementById("event-start-time").value = targetEvent.startTime || "";
+            document.getElementById("event-end-time").value = targetEvent.endTime || "";
+            document.getElementById("event-desc-field").value = targetEvent.desc || "";
+
+            // Toggle category radio
+            const radios = document.getElementsByName("category");
+            for (let r of radios) {
+                r.checked = (r.value === targetEvent.category);
+            }
+
+            // Set checkbox inputs
+            const checkboxes = document.getElementsByName("persons_involved");
+            const hasOthers = targetEvent.personsInvolved ? targetEvent.personsInvolved.includes("Others") : false;
+
+            checkboxes.forEach(box => {
+                box.checked = targetEvent.personsInvolved ? targetEvent.personsInvolved.includes(box.value) : false;
+            });
+
+            const othersCheckbox = document.getElementById("checkbox-involved-others");
+            othersCheckbox.checked = hasOthers;
+
+            if (hasOthers) {
+                document.getElementById("others-text-field-container").classList.remove("hidden");
+                document.getElementById("event-involved-others-text").value = targetEvent.othersText || "";
+            } else {
+                document.getElementById("others-text-field-container").classList.add("hidden");
+                document.getElementById("event-involved-others-text").value = "";
+            }
+
+            toggleModalState("event-modal", true);
+        }
+
+        function closeEventModal() {
+            toggleModalState("event-modal", false);
+        }
+
+        function toggleInvolvedOthersField() {
+            const othersCheckbox = document.getElementById("checkbox-involved-others");
+            const container = document.getElementById("others-text-field-container");
+            if (othersCheckbox && othersCheckbox.checked) {
+                container.classList.remove("hidden");
+            } else {
+                container.classList.add("hidden");
+            }
+        }
+
+        function handleEventFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById("event-id-field").value;
+            const title = document.getElementById("event-title-field").value.trim();
+            const date = document.getElementById("event-date-field").value;
+            const startTime = document.getElementById("event-start-time").value;
+            const endTime = document.getElementById("event-end-time").value;
+            const desc = document.getElementById("event-desc-field").value.trim();
+
+            let category = "local";
+            const radios = document.getElementsByName("category");
+            for (let r of radios) {
+                if (r.checked) category = r.value;
+            }
+
+            // Gather involved groups
+            const personsInvolved = [];
+            const checkboxes = document.getElementsByName("persons_involved");
+            checkboxes.forEach(box => {
+                if (box.checked) personsInvolved.push(box.value);
+            });
+
+            const othersCheckbox = document.getElementById("checkbox-involved-others");
+            let othersText = "";
+            if (othersCheckbox && othersCheckbox.checked) {
+                personsInvolved.push("Others");
+                othersText = document.getElementById("event-involved-others-text").value.trim() || "Others";
+            }
+
+            if (!title || !date) {
+                showToast("Missing Fields", "Please populate both Event Title and Schedule Date.", "error");
+                return;
+            }
+
+            if (id) {
+                const index = scheduleEvents.findIndex(evt => evt.id === id);
+                if (index !== -1) {
+                    scheduleEvents[index] = { ...scheduleEvents[index], title, date, startTime, endTime, desc, category, personsInvolved, othersText };
+                    showToast("Schedule Modified", "Your scheduled event details have been successfully updated.", "success");
+                }
+            } else {
+                const newEvent = {
+                    id: 'event-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    title,
+                    category,
+                    date,
+                    startTime,
+                    endTime,
+                    desc,
+                    personsInvolved,
+                    othersText
+                };
+                scheduleEvents.push(newEvent);
+                showToast("Schedule Created", "New schedule slot registered successfully.", "success");
+            }
+
+            saveSchedulesToStorage();
+            closeEventModal();
+            selectedDateStr = date;
+            
+            const parts = date.split('-');
+            if (parts.length === 3) {
+                currentDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, 1);
+            }
+
+            renderCalendarGrid();
+        }
+
+        function triggerDeleteEvent(eventId) {
+            const index = scheduleEvents.findIndex(evt => evt.id === eventId);
+            if (index === -1) return;
+
+            const deletedTitle = scheduleEvents[index].title;
+            scheduleEvents.splice(index, 1);
+            saveSchedulesToStorage();
+            
+            renderCalendarGrid();
+            showToast("Schedule Removed", `"${deletedTitle}" has been deleted.`, "info");
+        }
+
+        // TASK MANAGER & CHECKER SYSTEM
+        function syncTaskCounters() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.status === "Completed").length;
+            const pending = tasks.filter(t => t.status === "Pending").length;
+            const progress = tasks.filter(t => t.status === "In Progress").length;
+
+            document.getElementById("stat-total-tasks").textContent = total;
+            document.getElementById("stat-completed-tasks").textContent = completed;
+            document.getElementById("stat-pending-tasks").textContent = pending;
+            document.getElementById("stat-inprogress-tasks").textContent = progress;
+
+            // Header counter update
+            const pendingHeaderBadge = document.getElementById("header-pending-tasks");
+            const totalUnresolved = pending + progress;
+            if (totalUnresolved > 0) {
+                pendingHeaderBadge.textContent = totalUnresolved;
+                pendingHeaderBadge.classList.remove("hidden");
+            } else {
+                pendingHeaderBadge.classList.add("hidden");
+            }
+        }
+
+        function filterTasks(type) {
+            currentTaskFilter = type;
+            const buttons = ["all", "pending", "inprogress", "completed"];
+            buttons.forEach(btn => {
+                const element = document.getElementById(`task-filter-${btn}`);
+                if (btn === type) {
+                    element.className = "px-3 py-1 text-xs font-bold rounded-md bg-[#293681] text-white shadow-sm";
+                } else {
+                    element.className = "px-3 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-800";
+                }
+            });
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const grid = document.getElementById("tasks-grid");
+            grid.innerHTML = "";
+
+            let filteredTasks = [...tasks];
+            if (currentTaskFilter === "pending") {
+                filteredTasks = tasks.filter(t => t.status === "Pending");
+            } else if (currentTaskFilter === "inprogress") {
+                filteredTasks = tasks.filter(t => t.status === "In Progress");
+            } else if (currentTaskFilter === "completed") {
+                filteredTasks = tasks.filter(t => t.status === "Completed");
+            }
+
+            if (filteredTasks.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 flex flex-col items-center justify-center text-center text-slate-400">
+                        <div class="p-4 bg-slate-100 rounded-full mb-3 text-slate-300">
+                            <i data-lucide="check-square" class="w-8 h-8"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-600">No Tasks to Show</p>
+                        <p class="text-xs text-slate-400 mt-1 max-w-xs">Create action items to begin utilizing the checklist checker dashboard.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            filteredTasks.forEach(task => {
+                // Calculate Checklist percentage
+                const totalItems = task.checklist ? task.checklist.length : 0;
+                const completedItems = task.checklist ? task.checklist.filter(item => item.completed).length : 0;
+                const percent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : (task.status === "Completed" ? 100 : 0);
+
+                const card = document.createElement("div");
+                card.className = "p-5 bg-white border border-slate-100 rounded-2xl shadow-sm hover:shadow-md transition-all duration-200 flex flex-col justify-between relative overflow-hidden";
+                
+                // Top header of task (Title, dropdown actions, and due date)
+                const statusColor = task.status === "Completed" ? "bg-emerald-50 text-emerald-600" : (task.status === "In Progress" ? "bg-amber-50 text-amber-600" : "bg-red-50 text-red-500");
+                
+                // Render subtask checklists
+                let checklistItemsHTML = "";
+                if (task.checklist && task.checklist.length > 0) {
+                    task.checklist.forEach(item => {
+                        const checkedAttr = item.completed ? "checked" : "";
+                        const textStrikethrough = item.completed ? "line-through text-slate-400 font-normal" : "text-slate-700 font-medium";
+                        checklistItemsHTML += `
+                            <label class="flex items-start gap-2.5 cursor-pointer text-xs select-none">
+                                <input type="checkbox" onchange="toggleTaskSubitem('${task.id}', '${item.id}')" ${checkedAttr} 
+                                    class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-[#4274D9] focus:ring-[#4274D9] transition-all">
+                                <span class="${textStrikethrough} transition-all">${item.text}</span>
+                            </label>
+                        `;
+                    });
+                } else {
+                    checklistItemsHTML = `<p class="text-[11px] text-slate-400 italic">No checker subtasks added.</p>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex flex-col gap-1 flex-grow">
+                        <!-- Status and actions header -->
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold ${statusColor}">${task.status}</span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="openEditTaskModal('${task.id}')" class="p-1 hover:bg-slate-100 rounded text-slate-500 transition-colors">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="triggerDeleteTask('${task.id}')" class="p-1 hover:bg-red-50 rounded text-slate-400 hover:text-red-500 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Main content title -->
+                        <h4 class="text-sm font-bold text-slate-800 mt-2">${task.title}</h4>
+                        <div class="flex items-center gap-1 text-[11px] text-slate-400 mt-1">
+                            <i data-lucide="user" class="w-3.5 h-3.5 text-slate-300"></i>
+                            <span class="font-semibold text-slate-500">In Charge:</span>
+                            <span>${task.personInCharge}</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-[11px] text-slate-400">
+                            <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-300"></i>
+                            <span class="font-semibold text-slate-500">Due:</span>
+                            <span>${getFriendlyHeaderDateString(task.dueDate)}</span>
+                        </div>
+
+                        <!-- Progress Bar Block -->
+                        <div class="mt-4 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                            <div class="flex justify-between items-center text-xs font-bold text-slate-600 mb-1">
+                                <span>Checklist Checker</span>
+                                <span class="text-[#4274D9]">${percent}%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                                <div class="bg-[#4274D9] h-full rounded-full transition-all duration-300" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Scroll-less Subtasks -->
+                        <div class="mt-3.5 space-y-2 border-t border-slate-50 pt-3">
+                            ${checklistItemsHTML}
+                        </div>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            syncTaskCounters();
+            lucide.createIcons();
+        }
+
+        // Toggles checklist sub-item complete or incomplete
+        function toggleTaskSubitem(taskId, subItemId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task || !task.checklist) return;
+
+            const subItem = task.checklist.find(item => item.id === subItemId);
+            if (!subItem) return;
+
+            subItem.completed = !subItem.completed;
+
+            // Recalculate status automatically based on completeness percentage
+            const totalItems = task.checklist.length;
+            const completedItems = task.checklist.filter(item => item.completed).length;
+
+            if (completedItems === totalItems) {
+                task.status = "Completed";
+            } else if (completedItems > 0 && completedItems < totalItems) {
+                task.status = "In Progress";
+            } else if (completedItems === 0) {
+                task.status = "Pending";
+            }
+
+            saveTasksToStorage();
+            renderTasks();
+            showToast("Progress Saved", "Task checklist updated successfully.", "success");
+        }
+
+        // Dynamic builder rows inside add tasks forms
+        function addChecklistRow(textVal = "", completedVal = false) {
+            const container = document.getElementById("checklist-builder-container");
+            const rowId = "sub-row-" + Date.now() + "-" + Math.floor(Math.random() * 100);
+
+            const row = document.createElement("div");
+            row.id = rowId;
+            row.className = "flex items-center gap-2";
+
+            row.innerHTML = `
+                <input type="checkbox" ${completedVal ? "checked" : ""} class="builder-sub-checkbox w-4 h-4 rounded border-slate-300 text-[#4274D9]">
+                <input type="text" value="${textVal}" required placeholder="Sub-task milestone description..." 
+                    class="builder-sub-text flex-grow px-2 py-1.5 border border-slate-200 rounded-lg text-xs outline-none focus:ring-1 focus:ring-[#4274D9]">
+                <button type="button" onclick="document.getElementById('${rowId}').remove()" class="p-1.5 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-lg">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function openAddTaskModal() {
+            document.getElementById("task-modal-title").textContent = "Add Task & Checker";
+            document.getElementById("task-id-field").value = "";
+            document.getElementById("task-form").reset();
+            document.getElementById("checklist-builder-container").innerHTML = "";
+            document.getElementById("task-due-date").value = selectedDateStr;
+
+            // Prepopulate 2 empty checklist subtasks
+            addChecklistRow();
+            addChecklistRow();
+
+            toggleModalState("task-modal", true);
+        }
+
+        function openEditTaskModal(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            document.getElementById("task-modal-title").textContent = "Modify Task & Checker";
+            document.getElementById("task-id-field").value = task.id;
+            document.getElementById("task-title-field").value = task.title;
+            document.getElementById("task-due-date").value = task.dueDate;
+            document.getElementById("task-responsible").value = task.personInCharge;
+            document.getElementById("task-status-field").value = task.status;
+
+            const container = document.getElementById("checklist-builder-container");
+            container.innerHTML = "";
+
+            if (task.checklist && task.checklist.length > 0) {
+                task.checklist.forEach(item => {
+                    addChecklistRow(item.text, item.completed);
+                });
+            }
+
+            toggleModalState("task-modal", true);
+        }
+
+        function closeTaskModal() {
+            toggleModalState("task-modal", false);
+        }
+
+        function handleTaskFormSubmit(event) {
+            event.preventDefault();
+
+            const id = document.getElementById("task-id-field").value;
+            const title = document.getElementById("task-title-field").value.trim();
+            const dueDate = document.getElementById("task-due-date").value;
+            const personInCharge = document.getElementById("task-responsible").value.trim();
+            const status = document.getElementById("task-status-field").value;
+
+            // Reconstruct checklist from builder rows
+            const checklist = [];
+            const container = document.getElementById("checklist-builder-container");
+            const rows = container.children;
+
+            for (let i = 0; i < rows.length; i++) {
+                const checked = rows[i].querySelector(".builder-sub-checkbox").checked;
+                const text = rows[i].querySelector(".builder-sub-text").value.trim();
+
+                if (text) {
+                    checklist.push({
+                        id: 'sub-' + Date.now() + '-' + i,
+                        text,
+                        completed: checked
+                    });
+                }
+            }
+
+            if (!title || !dueDate || !personInCharge) {
+                showToast("Missing Fields", "Please populate title, date and person in charge.", "error");
+                return;
+            }
+
+            if (id) {
+                const index = tasks.findIndex(t => t.id === id);
+                if (index !== -1) {
+                    tasks[index] = { ...tasks[index], title, dueDate, personInCharge, status, checklist };
+                    showToast("Task Modified", "Your task action items were updated.", "success");
+                }
+            } else {
+                const newTask = {
+                    id: 'task-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                    title,
+                    dueDate,
+                    personInCharge,
+                    status,
+                    checklist
+                };
+                tasks.push(newTask);
+                showToast("Task Created", "New checklist task registered successfully.", "success");
+            }
+
+            saveTasksToStorage();
+            closeTaskModal();
+            renderTasks();
+        }
+
+        function triggerDeleteTask(taskId) {
+            const index = tasks.findIndex(t => t.id === taskId);
+            if (index === -1) return;
+
+            const deletedTitle = tasks[index].title;
+            tasks.splice(index, 1);
+            saveTasksToStorage();
+            
+            renderTasks();
+            showToast("Task Deleted", `"${deletedTitle}" has been removed.`, "info");
+        }
+
+        function navigateMonth(step) {
+            currentDate.setMonth(currentDate.getMonth() + step);
+            renderCalendarGrid();
+        }
+
+        function goToToday() {
+            const today = new Date();
+            currentDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            selectedDateStr = formatDateString(today);
+            renderCalendarGrid();
+            showToast("Today's View", "Returned focus back to current date.", "info");
+        }
+
+        function openSettingsModal() {
+            refreshThemeSelectionOutlines();
+            toggleModalState("settings-modal", true);
+        }
+
+        function closeSettingsModal() {
+            toggleModalState("settings-modal", false);
+        }
+
+        function setCategoryThemeColor(category, colorHex) {
+            categoryThemes[category] = colorHex;
+            localStorage.setItem("chronicle_themes", JSON.stringify(categoryThemes));
+            
+            document.getElementById(`label-color-${category}`).textContent = colorHex;
+            
+            updateLegendColors();
+            refreshThemeSelectionOutlines();
+            renderCalendarGrid();
+        }
+
+        function refreshThemeSelectionOutlines() {
+            const categories = ['local', 'university', 'external'];
+            
+            categories.forEach(cat => {
+                const activeColor = categoryThemes[cat];
+                const buttons = document.querySelectorAll(`.theme-btn-${cat}`);
+                
+                buttons.forEach(btn => {
+                    const temp = document.createElement("div");
+                    temp.style.color = activeColor;
+                    const normalizedColor = temp.style.color;
+
+                    if (btn.style.backgroundColor === activeColor || btn.style.backgroundColor === normalizedColor) {
+                        btn.className = btn.className.replace("border-transparent", "border-slate-800 shadow-md ring-2 ring-slate-400/40");
+                    } else {
+                        btn.className = btn.className.replace(/border-slate-800|shadow-md|ring-2|ring-slate-400\/40/g, "border-transparent");
+                    }
+                });
+            });
+        }
+
+        function resetThemePalette() {
+            categoryThemes = {
+                local: '#4274D9',
+                university: '#293681',
+                external: '#95CCDD'
+            };
+            localStorage.setItem("chronicle_themes", JSON.stringify(categoryThemes));
+            
+            document.getElementById(`label-color-local`).textContent = categoryThemes.local;
+            document.getElementById(`label-color-university`).textContent = categoryThemes.university;
+            document.getElementById(`label-color-external`).textContent = categoryThemes.external;
+
+            updateLegendColors();
+            refreshThemeSelectionOutlines();
+            renderCalendarGrid();
+            showToast("Themes Reset", "Restored standard application event palette.", "info");
+        }
+
+        function toggleModalState(modalId, makeVisible) {
+            const modal = document.getElementById(modalId);
+            const container = modal.firstElementChild;
+            
+            if (makeVisible) {
+                modal.classList.remove("hidden");
+                setTimeout(() => {
+                    container.classList.remove("scale-95");
+                    container.classList.add("scale-100");
+                }, 10);
+            } else {
+                container.classList.remove("scale-100");
+                container.classList.add("scale-95");
+                setTimeout(() => {
+                    modal.classList.add("hidden");
+                }, 150);
+            }
+        }
+
+        function showToast(title, body, type = "info") {
+            const wrapper = document.getElementById("toast-wrapper");
+            const toast = document.createElement("div");
+            
+            toast.className = "flex items-start gap-3 p-4 bg-white rounded-xl shadow-lg border border-slate-100 max-w-sm pointer-events-auto transform translate-y-2 opacity-0 transition-all duration-300";
+            
+            let iconMarkup = '<i data-lucide="info" class="w-5 h-5 text-[#4274D9]"></i>';
+            if (type === "success") {
+                iconMarkup = '<i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>';
+            } else if (type === "error") {
+                iconMarkup = '<i data-lucide="alert-triangle" class="w-5 h-5 text-red-500"></i>';
+            }
+
+            toast.innerHTML = `
+                <div class="mt-0.5">${iconMarkup}</div>
+                <div class="flex-grow">
+                    <h5 class="text-xs font-bold text-slate-800">${title}</h5>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${body}</p>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-slate-300 hover:text-slate-500">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+
+            wrapper.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove("translate-y-2", "opacity-0");
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-[-10px]");
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 4500);
+        }
+
+        // DOM Initializer
+        window.onload = function() {
+            initializeApplicationData();
+            renderCalendarGrid();
+            selectDate(formatDateString(new Date()));
+        };
+    </script>
+</body>
+</html>
